@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Connect to Jarvis</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <main>
+        <div class="mark" aria-hidden="true">J</div>
+        <h1>Connect to Jarvis</h1>
+        <p id="status" role="status">Preparing your connection…</p>
+        <button id="sign-in" hidden>Continue with Apple</button>
+        <section id="consent" hidden>
+            <h2 id="client-name"></h2>
+            <p>This assistant can read the finance snapshot you share from Jarvis: balances, category budgets, and your latest 1,000 transactions.</p>
+            <p>It cannot change your data. Bank messages, account numbers, and notes are excluded.</p>
+            <dl>
+                <dt>Signed in as</dt><dd id="account"></dd>
+                <dt>Requested account permissions</dt><dd id="scopes"></dd>
+                <dt>Return address</dt><dd id="redirect"></dd>
+            </dl>
+            <p id="sharing-status"></p>
+            <div class="actions">
+                <button id="deny" class="secondary">Cancel</button>
+                <button id="approve">Allow access</button>
+            </div>
+            <button id="sign-out" class="secondary">Use another account</button>
+        </section>
+        <p id="error" role="alert"></p>
+        <p class="caption">Manage shared data in Jarvis → Settings → AI Connections.</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>
