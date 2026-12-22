@@ -44,16 +44,25 @@ async function setup() {
     const { data: snapshot, error: snapshotError } = await supabase.from("jarvis_mcp_snapshots")
         .select("updated_at").maybeSingle();
     if (snapshotError) throw new Error("The Jarvis sharing backend is unavailable. Please try again after it has been deployed.");
+    const { data: health, error: healthError } = await supabase.from("jarvis_mcp_health_access")
+        .select("updated_at").maybeSingle();
+    if (healthError) throw new Error("Health connection setup is unavailable. Please retry shortly.");
+    const enabled = Boolean(snapshot || health);
+    element("permissions").textContent = [
+        snapshot ? "Read your finance snapshot: balances, category budgets, and latest 1,000 transactions." : "Finance sharing is off.",
+        health ? "Read meal plans, ingredient notes, workout routines, schedule, and shopping list. Create meal plans, meals, workouts, and groceries. Requests are saved when Jarvis is open on your receiving phone. Body scans, HealthKit records, and workout history are excluded." : "Health access is off.",
+        "Permissions follow the modules you enable in Jarvis. You can disconnect each module in Settings."
+    ].join(" ");
     element("status").textContent = "Review this connection before allowing access.";
     element("consent").hidden = false;
     element("client-name").textContent = details.client.name;
     element("account").textContent = userData.user.email ?? "Your Jarvis account";
-    element("scopes").textContent = details.scope || "Shared finance snapshot";
+    element("scopes").textContent = details.scope || "Enabled Jarvis modules";
     element("redirect").textContent = details.redirect_uri;
-    element("sharing-status").textContent = snapshot
-        ? "Your finance snapshot is ready to share."
+    element("sharing-status").textContent = enabled
+        ? "Your enabled modules are ready to connect."
         : "First enable sharing in Jarvis → Settings → AI Connections, then reload this page.";
-    element("approve").disabled = !snapshot;
+    element("approve").disabled = !enabled;
     for (const decision of ["approve", "deny"]) {
         element(decision).onclick = async () => {
             element("approve").disabled = true;
@@ -67,7 +76,7 @@ async function setup() {
                 safeRedirect(data.redirect_url);
             } catch (error) {
                 showError(error);
-                element("approve").disabled = !snapshot;
+                element("approve").disabled = !enabled;
                 element("deny").disabled = false;
             }
         };
