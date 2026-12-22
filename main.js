@@ -50,7 +50,7 @@ async function setup() {
     const enabled = Boolean(snapshot || health);
     element("permissions").textContent = [
         snapshot ? "Read your finance snapshot: balances, category budgets, and latest 1,000 transactions." : "Finance sharing is off.",
-        health ? "Read meal plans, ingredient notes, workout routines, schedule, and shopping list. Create meal plans, meals, workouts, and groceries. Requests are saved when Jarvis is open on your receiving phone. Body scans, HealthKit records, and workout history are excluded." : "Health access is off.",
+        health ? "Read meal plans, ingredient notes, workout routines, schedule, and shopping list. Create meal plans, meals, workouts, and groceries. Requests are saved when Jarvis is open on your receiving phone. Read all saved InBody measurements, workout sessions and sets, current or legacy logs, and personal bests. HealthKit records and report images are excluded." : "Health access is off.",
         "Permissions follow the modules you enable in Jarvis. You can disconnect each module in Settings."
     ].join(" ");
     element("status").textContent = "Review this connection before allowing access.";
