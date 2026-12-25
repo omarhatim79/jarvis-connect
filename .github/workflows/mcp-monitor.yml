@@ -3,15 +3,18 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
     branches: [main]
 permissions:
   contents: read
 jobs:
   monitor:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check public endpoint, retention scheduler, consent assets and Apple expiry
         run: python3 ops/check-mcp.py
