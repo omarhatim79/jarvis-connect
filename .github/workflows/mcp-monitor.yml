@@ -1,0 +1,17 @@
+name: MCP availability and credential checks
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check public endpoint, retention scheduler, consent assets and Apple expiry
+        run: python3 ops/check-mcp.py

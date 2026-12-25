@@ -12,3 +12,8 @@ button:focus-visible { outline: 3px solid #b9ff66; outline-offset: 4px; }
 .secondary { background: #303034; color: #fff; }
 .caption { font-size: 13px; margin-top: 28px; } #error { color: #ff9c9c; }
 [hidden] { display: none !important; }
+
+fieldset { border: 1px solid #404047; border-radius: 16px; padding: 16px; margin: 20px 0; }
+fieldset label { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; text-align: left; }
+fieldset input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
+a { color: inherit; }

@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
+import { createClient } from "./vendor/supabase.js";
 import { supabaseURL, supabasePublishableKey } from "./config.js";
 
 const element = (id) => document.getElementById(id);
@@ -14,6 +14,7 @@ const safeRedirect = (value) => {
 };
 
 async function setup() {
+    if (window.top !== window.self) throw new Error("Open this authorization page in its own browser tab.");
     if (!supabaseURL || !supabasePublishableKey) {
         throw new Error("Jarvis connection setup is not deployed yet. Configure the public Supabase URL and publishable key first.");
     }
@@ -45,29 +46,49 @@ async function setup() {
         .select("updated_at").maybeSingle();
     if (snapshotError) throw new Error("The Jarvis sharing backend is unavailable. Please try again after it has been deployed.");
     const { data: health, error: healthError } = await supabase.from("jarvis_mcp_health_access")
-        .select("updated_at").maybeSingle();
+        .select("updated_at,consent_version").maybeSingle();
     if (healthError) throw new Error("Health connection setup is unavailable. Please retry shortly.");
-    const enabled = Boolean(snapshot || health);
-    element("permissions").textContent = [
-        snapshot ? "Read your finance snapshot: balances, category budgets, and latest 1,000 transactions." : "Finance sharing is off.",
-        health ? "Read meal plans, ingredient notes, workout routines, schedule, and shopping list. Create meal plans, meals, workouts, and groceries. Requests are saved when Jarvis is open on your receiving phone. Read all saved InBody measurements, workout sessions and sets, current or legacy logs, and personal bests. HealthKit records and report images are excluded." : "Health access is off.",
-        "Permissions follow the modules you enable in Jarvis. You can disconnect each module in Settings."
-    ].join(" ");
+    const healthEnabled = health?.consent_version === 2;
+    element("permissions").textContent = "Choose exactly what this assistant may access. HealthKit data, report images, bank messages, account numbers, and transaction notes are excluded. Your selected data is shared through Supabase with this assistant.";
     element("status").textContent = "Review this connection before allowing access.";
     element("consent").hidden = false;
     element("client-name").textContent = details.client.name;
     element("account").textContent = userData.user.email ?? "Your Jarvis account";
-    element("scopes").textContent = details.scope || "Enabled Jarvis modules";
+    element("scopes").textContent = details.scope || "Account identity";
     element("redirect").textContent = details.redirect_uri;
-    element("sharing-status").textContent = enabled
-        ? "Your enabled modules are ready to connect."
-        : "First enable sharing in Jarvis → Settings → AI Connections, then reload this page.";
-    element("approve").disabled = !enabled;
+    element("sharing-status").textContent = snapshot || healthEnabled
+        ? "Only modules enabled in Jarvis can be selected below."
+        : "First enable sharing or review health consent in Jarvis → Settings → AI Connections, then reload.";
+    element("finance-read").disabled = !snapshot;
+    element("health-read").disabled = !healthEnabled;
+    element("history-read").disabled = !healthEnabled;
+    const selected = () => ({
+        p_client_id: details.client.id, p_client_name: details.client.name.slice(0, 160),
+        p_finance_read: element("finance-read").checked,
+        p_health_read: element("health-read").checked,
+        p_health_write: element("health-write").checked,
+        p_history_read: element("history-read").checked,
+        p_consent_version: 2,
+    });
+    const updateSelection = () => {
+        element("health-write").disabled = !healthEnabled || !element("health-read").checked;
+        if (element("health-write").disabled) element("health-write").checked = false;
+        const value = selected();
+        element("approve").disabled = !(value.p_finance_read || value.p_health_read || value.p_health_write || value.p_history_read);
+    };
+    for (const id of ["finance-read", "health-read", "health-write", "history-read"]) element(id).onchange = updateSelection;
+    updateSelection();
     for (const decision of ["approve", "deny"]) {
         element(decision).onclick = async () => {
             element("approve").disabled = true;
             element("deny").disabled = true;
+            let permissionSaved = false;
             try {
+                if (decision === "approve") {
+                    const { error } = await supabase.rpc("mcp_set_client_grant", selected());
+                    if (error) throw new Error(error.message);
+                    permissionSaved = true;
+                }
                 const { data, error } = decision === "approve"
                     ? await supabase.auth.oauth.approveAuthorization(authorizationID, { skipBrowserRedirect: true })
                     : await supabase.auth.oauth.denyAuthorization(authorizationID, { skipBrowserRedirect: true });
@@ -75,8 +96,9 @@ async function setup() {
                 if (!data?.redirect_url) throw new Error("No redirect was returned. Restart the connection.");
                 safeRedirect(data.redirect_url);
             } catch (error) {
+                if (permissionSaved) await supabase.rpc("mcp_revoke_client", { p_client_id: details.client.id });
                 showError(error);
-                element("approve").disabled = !enabled;
+                updateSelection();
                 element("deny").disabled = false;
             }
         };
